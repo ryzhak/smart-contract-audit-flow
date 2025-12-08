@@ -43,6 +43,9 @@ contract Bank is Ownable {
     // Timestamp when user's deposit can be withdrawn, set to 0 of there's no active deposit
     mapping(address user => uint256 unlockTimestamp) public userUnlockTimestamp;
 
+    // BPS precision
+    uint constant PRECISION = 10_000;
+
     // Error
     error AlreadyDeposited();
     error EmptyBalance();
@@ -74,7 +77,7 @@ contract Bank is Ownable {
         if (userDepositedAmount[msg.sender] > 0) revert AlreadyDeposited();
         if (amount == 0) revert ZeroAmount();
         // effects
-        uint256 fee = amount.mulDiv(feeBps, asset.decimals());
+        uint256 fee = amount.mulDiv(feeBps, PRECISION);
         userDepositedAmount[msg.sender] = amount - fee;
         userUnlockTimestamp[msg.sender] = block.timestamp + 365 days;
         totalFees += fee;
@@ -93,7 +96,7 @@ contract Bank is Ownable {
         // effects
         userDepositedAmount[msg.sender] = 0;
         userUnlockTimestamp[msg.sender] = 0;
-        uint256 yield = depositedAmount.mulDiv(aprBps, asset.decimals());
+        uint256 yield = depositedAmount.mulDiv(aprBps, PRECISION);
         // interactions
         asset.mint(msg.sender, yield);
         asset.safeTransfer(msg.sender, depositedAmount);
