@@ -9,16 +9,29 @@ contract CounterTest is Test {
 
     function setUp() public {
         counter = new Counter();
-        counter.setNumber(0);
     }
 
-    function test_Increment() public {
-        counter.increment();
-        assertEq(counter.number(), 1);
+    function test_increaseBy() public {
+        counter.increaseBy(1);
+        assertEq(counter.number(), 11);
     }
 
-    function testFuzz_SetNumber(uint256 x) public {
-        counter.setNumber(x);
-        assertEq(counter.number(), x);
+    function test_decrement() public {
+        counter.decrement();
+        assertEq(counter.number(), 9);
+    }
+
+    function testFuzz_increaseBy(uint256 x) public {
+        uint256 numberBefore = counter.number();
+
+        // prevent overflow
+        x = bound(x, 0, type(uint256).max - numberBefore);
+
+        counter.increaseBy(x);
+        assertEq(counter.number(), x + numberBefore);
+    }
+
+    function invariant_numberNot5() public {
+        assertNotEq(counter.number(), 5);
     }
 }
