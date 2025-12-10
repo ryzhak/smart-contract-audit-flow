@@ -2,7 +2,6 @@
 pragma solidity ^0.8.13;
 
 import {Ownable} from "openzeppelin-contracts/contracts/access/Ownable.sol";
-import {SafeERC20} from "openzeppelin-contracts/contracts/token/ERC20/utils/SafeERC20.sol";
 import {Math} from "openzeppelin-contracts/contracts/utils/math/Math.sol";
 import {ERC20Mock} from "./ERC20Mock.sol";
 
@@ -27,7 +26,6 @@ import {ERC20Mock} from "./ERC20Mock.sol";
  */
 contract Bank is Ownable {
     using Math for uint256;
-    using SafeERC20 for ERC20Mock;
 
     // Deposited asset
     ERC20Mock public asset;
@@ -77,12 +75,12 @@ contract Bank is Ownable {
         if (userDepositedAmount[msg.sender] > 0) revert AlreadyDeposited();
         if (amount == 0) revert ZeroAmount();
         // effects
-        uint256 fee = amount.mulDiv(feeBps, PRECISION);
+        uint256 fee = getFee(amount);
         userDepositedAmount[msg.sender] = amount - fee;
         userUnlockTimestamp[msg.sender] = block.timestamp + 365 days;
         totalFees += fee;
         // interactions
-        asset.safeTransferFrom(msg.sender, address(this), amount);
+        asset.transferFrom(msg.sender, address(this), amount);
     }
 
     /**
@@ -96,10 +94,10 @@ contract Bank is Ownable {
         // effects
         userDepositedAmount[msg.sender] = 0;
         userUnlockTimestamp[msg.sender] = 0;
-        uint256 yield = depositedAmount.mulDiv(aprBps, PRECISION);
+        uint256 yield = getYield(depositedAmount);
         // interactions
         asset.mint(msg.sender, yield);
-        asset.safeTransfer(msg.sender, depositedAmount);
+        asset.transfer(msg.sender, depositedAmount);
     }
 
     /**
@@ -113,7 +111,7 @@ contract Bank is Ownable {
         userDepositedAmount[msg.sender] = 0;
         userUnlockTimestamp[msg.sender] = 0;
         // interactions
-        asset.safeTransfer(msg.sender, depositedAmount);
+        asset.transfer(msg.sender, depositedAmount);
     }
 
     //=========
@@ -130,7 +128,7 @@ contract Bank is Ownable {
         // effects
         totalFees = 0;
         // interactions
-        asset.safeTransfer(msg.sender, totalFeesCached);
+        asset.transfer(msg.sender, totalFeesCached);
     }
 
     /**
@@ -138,6 +136,26 @@ contract Bank is Ownable {
      * @dev Serves as an example of broken solvency invariant
      */
     function rugPull() external onlyOwner() {
-        asset.safeTransfer(msg.sender, asset.balanceOf(address(this)));
+        asset.transfer(msg.sender, asset.balanceOf(address(this)));
+    }
+
+    //===========
+    // Helpers
+    //===========
+
+    /**
+     * @notice Returns fee amount
+     * @param amount Amount
+     */
+    function getFee(uint256 amount) public view returns (uint256) {
+        return amount.mulDiv(feeBps, PRECISION);
+    }
+
+    /**
+     * @notice Returns yield amount
+     * @param amount Amount
+     */
+    function getYield(uint256 amount) public view returns (uint256) {
+        return amount.mulDiv(aprBps, PRECISION);
     }
 }
