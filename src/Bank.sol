@@ -35,6 +35,8 @@ contract Bank is Ownable {
     uint256 public feeBps;
     // Total fees available for collection by the owner
     uint256 public totalFees;
+    // Total amount of deposited assets
+    uint256 public totalDepositedAmount;
 
     // Amount of tokens deposited by a particular user
     mapping(address user => uint256 depositedAmount) public userDepositedAmount;
@@ -79,6 +81,7 @@ contract Bank is Ownable {
         userDepositedAmount[msg.sender] = amount - fee;
         userUnlockTimestamp[msg.sender] = block.timestamp + 365 days;
         totalFees += fee;
+        totalDepositedAmount += userDepositedAmount[msg.sender];
         // interactions
         asset.transferFrom(msg.sender, address(this), amount);
     }
@@ -94,6 +97,7 @@ contract Bank is Ownable {
         // effects
         userDepositedAmount[msg.sender] = 0;
         userUnlockTimestamp[msg.sender] = 0;
+        totalDepositedAmount -= depositedAmount;
         uint256 yield = getYield(depositedAmount);
         // interactions
         asset.mint(msg.sender, yield);
@@ -110,6 +114,7 @@ contract Bank is Ownable {
         // effects
         userDepositedAmount[msg.sender] = 0;
         userUnlockTimestamp[msg.sender] = 0;
+        totalDepositedAmount -= depositedAmount;
         // interactions
         asset.transfer(msg.sender, depositedAmount);
     }

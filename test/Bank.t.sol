@@ -40,6 +40,7 @@ contract BankTest is Test {
         uint256 userDepositedAmountBefore = bank.userDepositedAmount(user);
         uint256 userUnlockTimestampBefore = bank.userUnlockTimestamp(user);
         uint256 totalFeesBefore = bank.totalFees();
+        uint256 totalDepositedAmountBefore = bank.totalDepositedAmount();
         uint256 userBalanceBefore = erc20Mock.balanceOf(user);
 
         vm.prank(user);
@@ -48,11 +49,13 @@ contract BankTest is Test {
         uint256 userDepositedAmountAfter = bank.userDepositedAmount(user);
         uint256 userUnlockTimestampAfter = bank.userUnlockTimestamp(user);
         uint256 totalFeesAfter = bank.totalFees();
+        uint256 totalDepositedAmountAfter = bank.totalDepositedAmount();
         uint256 userBalanceAfter = erc20Mock.balanceOf(user);
 
         assertEq(userDepositedAmountBefore + amount - totalFeesAfter, userDepositedAmountAfter);
         assertEq(userUnlockTimestampBefore + block.timestamp + 365 days, userUnlockTimestampAfter);
         assertEq(totalFeesBefore + 1e18, totalFeesAfter);
+        assertEq(totalDepositedAmountBefore + amount - bank.getFee(amount), totalDepositedAmountAfter);
         assertEq(userBalanceBefore - amount, userBalanceAfter);
     }
 
@@ -88,11 +91,13 @@ contract BankTest is Test {
 
         uint256 userDepositedAmountBefore = bank.userDepositedAmount(user);
         uint256 userUnlockTimestampBefore = bank.userUnlockTimestamp(user);
+        uint256 totalDepositedAmountBefore = bank.totalDepositedAmount();
         uint256 userBalanceBefore = erc20Mock.balanceOf(user);
         uint256 bankBalanceBefore = erc20Mock.balanceOf(address(bank));
 
         assertEq(userDepositedAmountBefore, 99e18);
         assertEq(userUnlockTimestampBefore, blockTimestampBefore + 365 days);
+        assertEq(totalDepositedAmountBefore, 99e18);
         assertEq(userBalanceBefore, 0);
         assertEq(bankBalanceBefore, 100e18);
 
@@ -101,11 +106,13 @@ contract BankTest is Test {
 
         uint256 userDepositedAmountAfter = bank.userDepositedAmount(user);
         uint256 userUnlockTimestampAfter = bank.userUnlockTimestamp(user);
+        uint256 totalDepositedAmountAfter = bank.totalDepositedAmount();
         uint256 userBalanceAfter = erc20Mock.balanceOf(user);
         uint256 bankBalanceAfter = erc20Mock.balanceOf(address(bank));
 
         assertEq(userDepositedAmountAfter, 0);
         assertEq(userUnlockTimestampAfter, 0);
+        assertEq(totalDepositedAmountAfter, 0);
         assertEq(userBalanceAfter, 108.9e18);
         assertEq(bankBalanceAfter, 1e18);
     }
@@ -138,11 +145,13 @@ contract BankTest is Test {
 
         uint256 userDepositedAmountAfter = bank.userDepositedAmount(user);
         uint256 userUnlockTimestampAfter = bank.userUnlockTimestamp(user);
+        uint256 totalDepositedAmountAfter = bank.totalDepositedAmount();
         uint256 userBalanceAfter = erc20Mock.balanceOf(user);
         uint256 bankBalanceAfter = erc20Mock.balanceOf(address(bank));
 
         assertEq(userDepositedAmountAfter, 0);
         assertEq(userUnlockTimestampAfter, 0);
+        assertEq(totalDepositedAmountAfter, 0);
         assertEq(userBalanceAfter, 99e18);
         assertEq(bankBalanceAfter, 1e18);
     }
